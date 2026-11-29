@@ -528,6 +528,54 @@ function clipFxRow(kind) {
   showRow(items, false);
 }
 
+// Retouch: smooth skin, dark circles, bright eyes, white teeth on your face (engine/retouch.py, used in the render).
+// The photo is your own frame at the playhead, before/after: press and hold it to see the original.
+const RT = [["smooth", "Smooth skin", "✨"], ["dark_circles", "Dark circles", "◡"], ["eyes", "Bright eyes", "👁"], ["teeth", "White teeth", "😁"]];
+function retouchModal() {
+  hideOptRow();
+  const hasFace = () => (S.p.faces?.detected || []).length > 0;
+  const r = { ...(S.p.retouch || {}) };
+  const img = (side) => `/api/project/${S.name}/retouch-preview?t=${(S.outT || 1).toFixed(2)}&side=${side}&` +
+    RT.map(([k]) => `${k}=${+(r[k] || 0)}`).join("&") + `&_=${Date.now()}`;
+  const draw = () => openModal(`<h1>Retouch</h1>
+    ${hasFace() ? `<div class="muted">Changes your face only and follows it as you move. Press and hold the photo to see the original.</div>
+      <div class="rtwrap"><img id="rtImg" alt="Your face, retouched" src="${img("after")}"></div>
+      <div class="adjs">${RT.map(([k, n, i]) => `<label class="adj"><span>${i} ${n}</span>
+        <input type="range" id="rt_${k}" data-k="${k}" min="0" max="100" step="5" value="${+(r[k] || 0)}"><b id="rtv_${k}">${+(r[k] || 0)}</b></label>`).join("")}</div>
+      <div class="row" style="margin-top:12px"><button id="rtReset">Reset</button><span style="flex:1"></span><button class="primary" id="rtDone">Done</button></div>`
+    : `<div class="muted">First, One Take finds your face in the video so retouching can follow it (about a minute, once per reel).</div>
+      <div class="row" style="margin-top:14px"><button class="primary" id="rtFind">Find my face</button><span id="rtProg" class="muted"></span></div>`}`, root => {
+    const f = $("#rtFind");
+    if (f) f.onclick = async () => {
+      f.disabled = true; $("#rtProg").textContent = "Looking…";
+      try { await api(`/api/project/${S.name}/faces`, {}); } catch (e) { $("#rtProg").textContent = e.message; return; }
+      const iv = setInterval(async () => {
+        try {
+          const st = await api(`/api/project/${S.name}/rev`);
+          const j = (st.jobs || {}).faces;
+          if (j && j.status === "running") { $("#rtProg") && ($("#rtProg").textContent = `Looking… ${Math.round((j.progress || 0) * 100)}%`); return; }
+          clearInterval(iv);
+          const fresh = await api(`/api/project/${S.name}`);
+          S.p.faces = fresh.faces;
+          if (!hasFace()) { $("#rtProg") && ($("#rtProg").textContent = "No face found in this video."); return; }
+          draw();
+        } catch (e) { clearInterval(iv); }
+      }, 2000);
+    };
+    if (!hasFace()) return;
+    const im = $("#rtImg");
+    const before = () => { im.src = img("before"); }, after = () => { im.src = img("after"); };
+    im.onpointerdown = before; im.onpointerup = after; im.onpointerleave = after; im.oncontextmenu = e => e.preventDefault();
+    root.querySelectorAll("input[data-k]").forEach(inp => {
+      inp.oninput = () => { $("#rtv_" + inp.dataset.k).textContent = inp.value; };
+      inp.onchange = () => { r[inp.dataset.k] = +inp.value; mutate(p => { p.retouch = { ...r }; }, { render: false }); after(); };
+    });
+    $("#rtReset").onclick = () => { RT.forEach(([k]) => r[k] = 0); mutate(p => { p.retouch = {}; }, { render: false }); draw(); };
+    $("#rtDone").onclick = closeModal;
+  });
+  draw();
+}
+
 // The phone's bottom tool bar, like CapCut: one scrolling row of tools. Each opens a row of choices, a picker or a panel.
 const goTab = (t) => { closeSheet(); if (S.tab !== t) setTab(t); };
 const TOOLS = [
@@ -546,6 +594,7 @@ const TOOLS = [
   { i: "💬", l: "Captions", tab: "visuals", run: () => panelAt("Captions") },
   { i: "🎨", l: "Filters", tab: "visuals", run: filterRow },
   { i: "☀", l: "Adjust", tab: "visuals", run: adjustModal },
+  { i: "🙂", l: "Retouch", tab: "visuals", run: retouchModal },
   { i: "😀", l: "Stickers", tab: "visuals", run: () => { hideOptRow(); addMediaModal("emoji"); } },
   { i: "⤢", l: "Camera", tab: "visuals", run: () => clickIn("#pushBtn") },
   { i: "✎", l: "Transcript", tab: "cut", run: () => panelAt() },
@@ -2418,6 +2467,7 @@ function tlOp(op) {
   if (op === "animations" || op === "effects") return clipFxRow(op);
   if (op === "filters") { S.selClip = null; updateTlTools(); drawTimeline(); return filterRow(); }
   if (op === "adjust") return adjustModal();
+  if (op === "retouch") return retouchModal();
   const [sg, ts] = srcAtPlayhead();
   if (op === "delete") {
     if (S.selClip != null && S.segs[S.selClip]) { const c = S.segs[S.selClip]; S.selClip = null; updateTlTools(); return mutate(p => { (p.time_cuts = p.time_cuts || []).push([c.s, c.e]); }); }

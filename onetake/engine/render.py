@@ -456,6 +456,9 @@ class Composer:
         self.brolls = bridge_cutaways(self.brolls)
         self.tracks = {f["id"]: f["track"] for f in p.get("faces", {}).get("detected", [])}
         self.covers = [c for c in p.get("faces", {}).get("covers", []) if c.get("face") in self.tracks]
+        from . import retouch as _rt  # Retouch: smooth skin, dark circles, bright eyes, white teeth on the speaker's face
+        self.retouch = p.get("retouch") if _rt.active(p.get("retouch")) else None
+        self.rt_track = _rt.main_track(p.get("faces")) if self.retouch else None
         self.src = FrameReader(config.absolute(p["source"]))
         bc = p.get("burned_captions") or {}
         self.burn_band = (bc.get("band") or [0.0, 1.0]) if bc.get("remove") else None
@@ -578,6 +581,9 @@ class Composer:
         frame = cover_fit(self.src.at(ts), W, H)
         if self.burn_band:  # paint out captions that were already in the video
             analyze.remove_burned_text(frame, self.burn_band, state=self.burn_state)
+        if self.rt_track:  # Retouch follows the face (engine/retouch.py); timing is untouched
+            from . import retouch as _rt
+            frame = _rt.apply(frame, _rt.face_at(self.rt_track, ts), self.retouch)
         frame = draw.clarity(frame, self.p.get("clarity"))  # denoise + sharpen the footage (project "clarity")
         frame = draw.apply_filter(frame, self.filter)  # color filter on footage only, not covers or graphics
         for c in self.covers:
