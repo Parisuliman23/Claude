@@ -25,6 +25,7 @@
     <button data-tab="finish"><i>✓</i><span>Finish</span></button>
   </nav>
   <div id="optRow" hidden></div>
+  <nav id="ccbar" aria-label="Editing tools"></nav>
   <div class="tools">
     <button id="installApp" hidden title="Put One Take on your home screen">📲 Install app</button>
     <button id="undo" title="Undo (⌘Z)">↶</button>
@@ -74,11 +75,16 @@
   <div class="clock"><b id="clock">0:00</b><small id="clockOf">of 0:00</small></div>
   <div class="tlwrap">
     <div class="tltools">
-      <button data-op="back" class="big mob" title="Done"><b>‹</b>Done</button>
+      <button data-op="back" class="big mob back" title="Done"><b>‹</b></button>
       <button data-op="split" class="big" title="Split the clip at the playhead (B)"><b>✂</b>Split</button>
+      <button data-op="volume" class="big mob" title="Mute or unmute your voice on this clip"><b>🔊</b>Volume</button>
+      <button data-op="animations" class="big mob" title="A transition into this clip"><b>▶</b>Animations</button>
+      <button data-op="effects" class="big mob" title="Shake, light leak or a punch-in on this clip"><b>✨</b>Effects</button>
       <button data-op="delete" class="big" title="Delete the selected clip (Delete)"><b>🗑</b>Delete</button>
       <button data-op="cutBefore" class="big" title="Cut this clip before the playhead (Q)"><b>⇤</b>Cut before</button>
       <button data-op="cutAfter" class="big" title="Cut this clip after the playhead (W)"><b>⇥</b>Cut after</button>
+      <button data-op="filters" class="big mob" title="Colour filter"><b>🎨</b>Filters</button>
+      <button data-op="adjust" class="big mob" title="Brightness, contrast, saturation, warmth"><b>☀</b>Adjust</button>
       <span class="spacer"></span>
       <button data-op="zoomOut" title="Zoom out">−</button>
       <input id="zoom" type="range" min="0" max="5.6" step="0.1" value="2.9">

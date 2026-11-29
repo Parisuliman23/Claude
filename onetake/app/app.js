@@ -462,19 +462,109 @@ const OPTS = {
   ],
 };
 function hideOptRow() { const r = $("#optRow"); r.hidden = true; document.body.classList.remove("optrow"); }
-function showOptRow(t) {
+function showRow(items, withAll = true) {  // a row of quick choices above the tool bar
   const r = $("#optRow");
   r.innerHTML = `<button class="opt back" data-o="-1"><b>‹</b><span>Back</span></button>` +
-    OPTS[t].map((o, k) => `<button class="opt" data-o="${k}"><b>${o.i}</b><span>${o.l}</span></button>`).join("") +
-    `<button class="opt" data-o="all"><b>☰</b><span>All</span></button>`;
+    items.map((o, k) => `<button class="opt${o.on ? " on" : ""}" data-o="${k}"><b>${o.i}</b><span>${o.l}</span></button>`).join("") +
+    (withAll ? `<button class="opt" data-o="all"><b>☰</b><span>All</span></button>` : "");
   r.querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
     const o = b.dataset.o;
     if (o === "-1") return hideOptRow();
     if (o === "all") return panelAt();
-    OPTS[t][+o].run();
+    items[+o].run();
   });
   r.hidden = false; r.scrollLeft = 0; document.body.classList.add("optrow");
 }
+function showOptRow(t) { showRow(OPTS[t]); }
+
+// Colour: filters and the Adjust sliders (brightness, contrast, saturation, warmth), live in the preview and the render
+function filterRow() {
+  showRow((S.lookbook.filters || []).map(f => ({ i: f.id === "none" ? "○" : "●", l: f.name, on: (S.p.filter || "none") === f.id,
+    run: () => { S.noFilter = false; mutate(p => p.filter = f.id, { render: false }); applyFilter(); filterRow(); } })), false);
+}
+const ADJ = [["brightness", "Brightness", "☀"], ["contrast", "Contrast", "◐"], ["saturation", "Saturation", "🎨"], ["warmth", "Warmth", "🌡"]];
+function adjustModal() {
+  hideOptRow();
+  const a = S.p.adjust || {};
+  openModal(`<h1>Adjust</h1><div class="muted">Changes your footage only (not graphics or captions). You see it live; it's used when you lock it in.</div>
+    <div class="adjs">${ADJ.map(([k, n, i]) => `<label class="adj"><span>${i} ${n}</span>
+      <input type="range" id="adj_${k}" data-k="${k}" min="-100" max="100" step="1" value="${+(a[k] || 0)}"><b id="adjv_${k}">${+(a[k] || 0)}</b></label>`).join("")}</div>
+    <div class="row" style="margin-top:12px"><button id="adjReset">Reset</button><span style="flex:1"></span><button class="primary" id="adjDone">Done</button></div>`, root => {
+    const live = {};
+    root.querySelectorAll("input[data-k]").forEach(inp => {
+      inp.oninput = () => { live[inp.dataset.k] = +inp.value; $("#adjv_" + inp.dataset.k).textContent = inp.value;
+        S.adjustLive = { ...(S.p.adjust || {}), ...live }; applyFilter(); };
+      inp.onchange = () => { const k = inp.dataset.k, val = +inp.value; S.adjustLive = null;
+        mutate(p => { p.adjust = { ...(p.adjust || {}), [k]: val }; }, { render: false }); applyFilter(); };
+    });
+    $("#adjReset").onclick = () => { S.adjustLive = null; mutate(p => { p.adjust = {}; }, { render: false }); applyFilter(); closeModal(); };
+    $("#adjDone").onclick = closeModal;
+  });
+}
+
+// Clip Animations / Effects: a transition or effect on the selected clip's first word (engine/fx.py renders it)
+function clipFxRow(kind) {
+  const sg = S.segs[S.selClip ?? -1];
+  if (!sg) return toast("Tap a clip on the timeline first.");
+  const w = sg.w0;
+  const list = kind === "animations"
+    ? [["whip", "Whip", "↔"], ["zoom", "Zoom", "⤢"], ["flash", "Flash", "⚡"], ["glitch", "Glitch", "▦"]]
+    : [["shake", "Shake", "〰"], ["light_leak", "Light leak", "☀"], ["punch", "Punch-in", "🔍"]];
+  const fxKinds = list.map(x => x[0]).filter(k => k !== "punch");
+  const cur = (S.p.fx || []).find(f => f.w === w && fxKinds.includes(f.kind));
+  const punched = ((S.p.camera || {}).punches || []).includes(w);
+  const items = [{ i: "⊘", l: "None", on: !cur && !(kind === "effects" && punched), run: () => {
+      mutate(p => { p.fx = (p.fx || []).filter(f => !(f.w === w && fxKinds.includes(f.kind)));
+        if (kind === "effects" && p.camera) p.camera.punches = (p.camera.punches || []).filter(x => x !== w); }); clipFxRow(kind); } }]
+    .concat(list.map(([k, l, i]) => ({ i, l, on: k === "punch" ? punched : cur?.kind === k, run: () => {
+      mutate(p => {
+        if (k === "punch") { p.camera = p.camera || {}; const ps = p.camera.punches || [];
+          p.camera.punches = ps.includes(w) ? ps.filter(x => x !== w) : ps.concat(w).sort((a, b) => a - b); return; }
+        p.fx = (p.fx || []).filter(f => !(f.w === w && fxKinds.includes(f.kind)));
+        p.fx.push({ id: "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: k, w });
+      });
+      clipFxRow(kind);
+    } })));
+  showRow(items, false);
+}
+
+// The phone's bottom tool bar, like CapCut: one scrolling row of tools. Each opens a row of choices, a picker or a panel.
+const goTab = (t) => { closeSheet(); if (S.tab !== t) setTab(t); };
+const TOOLS = [
+  { i: "✂", l: "Edit", run: () => $('#tabs [data-mact="edit"]').click() },
+  { i: "♪", l: "Audio", tab: "sound", row: () => OPTS.sound },
+  { i: "T", l: "Text", tab: "visuals", row: () => [
+      { i: "T", l: "Add text", run: () => { hideOptRow(); addLookModal(); } },
+      { i: "💬", l: "Captions", run: () => panelAt("Captions") },
+      { i: "📈", l: "Charts & numbers", run: () => { hideOptRow(); addLookModal(); } }] },
+  { i: "✨", l: "Effects", tab: "visuals", run: () => { hideOptRow(); lookbookModal(); } },
+  { i: "🖼", l: "Overlay", tab: "visuals", row: () => [
+      { i: "🖼", l: "GIFs & images", run: () => { hideOptRow(); addMediaModal("gifs"); } },
+      { i: "🎬", l: "B-roll", run: () => { hideOptRow(); addMediaModal("broll"); } },
+      { i: "😀", l: "Stickers", run: () => { hideOptRow(); addMediaModal("emoji"); } },
+      { i: "🙂", l: "Cover face", run: () => { S.faceCard = true; renderPanel(); panelAt("Cover a face"); } }] },
+  { i: "💬", l: "Captions", tab: "visuals", run: () => panelAt("Captions") },
+  { i: "🎨", l: "Filters", tab: "visuals", run: filterRow },
+  { i: "☀", l: "Adjust", tab: "visuals", run: adjustModal },
+  { i: "😀", l: "Stickers", tab: "visuals", run: () => { hideOptRow(); addMediaModal("emoji"); } },
+  { i: "⤢", l: "Camera", tab: "visuals", run: () => clickIn("#pushBtn") },
+  { i: "✎", l: "Transcript", tab: "cut", run: () => panelAt() },
+  { i: "✓", l: "Finish", tab: "finish", row: () => OPTS.finish },
+];
+function drawToolbar() {
+  const bar = $("#ccbar");
+  bar.innerHTML = TOOLS.map((t, k) => `<button data-tool="${k}"><i>${t.i}</i><span>${t.l}</span></button>`).join("");
+  bar.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => {
+    const t = TOOLS[+b.dataset.tool];
+    const open = !$("#optRow").hidden && S.toolOpen === t.l;
+    if (open) { S.toolOpen = null; return hideOptRow(); }
+    S.toolOpen = t.l;
+    if (t.tab) goTab(t.tab);
+    if (t.row) return showRow(t.row());
+    hideOptRow(); t.run();
+  });
+}
+drawToolbar();
 document.querySelectorAll("#tabs [data-tab]").forEach(b => b.onclick = () => {
   if (isPhone()) {
     const t = b.dataset.tab, rowOpen = !$("#optRow").hidden;
@@ -1717,7 +1807,14 @@ function applyFilter() {  // CSS approximation of engine/draw.py apply_filter
     btn.classList.toggle("on", !!S.noFilter);
     btn.textContent = S.noFilter ? "◐ Filter off · tap to turn on" : "◐ Filter on · tap to compare";
   }
-  const fl = S.noFilter ? {} : (S.lookbook?.filters || []).find(x => x.id === id) || {};
+  let fl = S.noFilter ? {} : { ...((S.lookbook?.filters || []).find(x => x.id === id) || {}) };
+  const a = S.noFilter ? {} : (S.adjustLive || S.p.adjust || {});
+  if (a.brightness || a.contrast || a.saturation || a.warmth) {  // the Adjust sliders (same maths as the render)
+    fl.bright = (fl.bright || 1) * (1 + (a.brightness || 0) * 0.004);
+    fl.contrast = (fl.contrast || 1) * (1 + (a.contrast || 0) * 0.004);
+    fl.sat = (fl.sat || 1) * (1 + (a.saturation || 0) * 0.006);
+    fl.warm = (fl.warm || 0) + (a.warmth || 0) * 0.0015;
+  }
   const parts = [];
   if (fl.gray) parts.push(`grayscale(${fl.gray})`);
   if (fl.sat && fl.sat !== 1) parts.push(`saturate(${fl.sat})`);
@@ -2308,6 +2405,7 @@ function unCut(p, a, b) {  // give back [a, b]: shrink time cuts, and bring back
 function srcAtPlayhead() { const sg = S.segs.find(s => s.o <= S.outT && S.outT < s.o + s.e - s.s) || S.segs[S.segs.length - 1]; return sg ? [sg, sg.s + (S.outT - sg.o)] : [null, 0]; }
 function updateTlTools() {
   const on = S.selClip != null;
+  if (on !== document.body.classList.contains("clipsel")) hideOptRow();  // switching bars: close any open row
   document.body.classList.toggle("clipsel", on);  // phone: the bottom bar becomes the clip tools, like CapCut
   document.querySelectorAll('.tltools [data-op="delete"]').forEach(b => b.classList.toggle("on", on));
 }
@@ -2316,6 +2414,10 @@ $("#zoom").oninput = e => setZoom(8 * Math.pow(2, +e.target.value));
 document.querySelectorAll(".tltools [data-op]").forEach(b => b.onclick = () => tlOp(b.dataset.op));
 function tlOp(op) {
   if (op === "zoomIn" || op === "zoomOut") return setZoom(S.pps * (op === "zoomIn" ? 1.5 : 1 / 1.5));
+  if (op === "volume") return $("#tlMute").click();
+  if (op === "animations" || op === "effects") return clipFxRow(op);
+  if (op === "filters") { S.selClip = null; updateTlTools(); drawTimeline(); return filterRow(); }
+  if (op === "adjust") return adjustModal();
   const [sg, ts] = srcAtPlayhead();
   if (op === "delete") {
     if (S.selClip != null && S.segs[S.selClip]) { const c = S.segs[S.selClip]; S.selClip = null; updateTlTools(); return mutate(p => { (p.time_cuts = p.time_cuts || []).push([c.s, c.e]); }); }

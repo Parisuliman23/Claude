@@ -463,6 +463,7 @@ class Composer:
         fid = p.get("filter") or "none"
         self.filter = next((x for x in json.loads((config.LOOKBOOK / "filters.json").read_text()) if x["id"] == fid), None) \
             if (config.LOOKBOOK / "filters.json").exists() else None
+        self.filter = draw.combined_filter(self.filter, p.get("adjust"))  # the Adjust sliders on top
         self.transparent = layer in ("captions", "graphics")
         self.cap_cache = {}
 

@@ -345,6 +345,21 @@ def clarity(frame, level):
     return cv2.addWeighted(x, 1 + amt, b, -amt, 0)
 
 
+def combined_filter(fl, adjust):
+    """The chosen filter plus the user's Adjust sliders (each -100..100): brightness, contrast, saturation, warmth.
+    Mirrored by effectiveFilter() in app/app.js so the preview matches the render."""
+    a = adjust or {}
+    if not any(float(a.get(k, 0) or 0) for k in ("brightness", "contrast", "saturation", "warmth")):
+        return fl
+    f = dict(fl or {})
+    f["id"] = "adjusted"
+    f["bright"] = f.get("bright", 1.0) * (1 + float(a.get("brightness", 0) or 0) * 0.004)
+    f["contrast"] = f.get("contrast", 1.0) * (1 + float(a.get("contrast", 0) or 0) * 0.004)
+    f["sat"] = f.get("sat", 1.0) * (1 + float(a.get("saturation", 0) or 0) * 0.006)
+    f["warm"] = f.get("warm", 0.0) + float(a.get("warmth", 0) or 0) * 0.0015
+    return f
+
+
 def apply_filter(frame, fl):
     """Color filter on a BGR frame. Mirrored (approximately) by CSS filters in the studio preview."""
     if not fl or fl.get("id") in (None, "none"):
