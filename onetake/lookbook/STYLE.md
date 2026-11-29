@@ -294,6 +294,8 @@ AMOUNT itself is big bold BLUE (#0444A4, Montserrat Black, no edge), like my $80
 - Every clip I upload goes in: one take of each line, but never drop a line I only said once.
 - Ending: end right after my last real sentence (Nov 27 2026: I tried keeping the "what is that?!" reaction at the end,
   then trimmed it off myself in the studio). Reactions/bloopers only if I ask. Still never drop a real line I said once.
+- No face retouching (Nov 28 2026: I didn't like how it looked). Don't add skin smoothing / eye / teeth effects unless I ask,
+  and only with a real face-outline model (like CapCut's), never a rough face box.
 - (Claude adds preferences here as it learns them.)
 
 ## Reference: fitness / workout reels (Nov 23 2026)
