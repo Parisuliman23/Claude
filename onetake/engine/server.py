@@ -248,39 +248,6 @@ class Handler(BaseHTTPRequestHandler):
         c = self.headers.get("Cookie") or ""
         return f"onetake_pin={pin_token(st)}" in c.replace(" ", "").split(";")
 
-    def retouch_preview(self, name, q):
-        import cv2
-        from . import analyze, retouch, timeline
-        p = project.load(name)
-        track = retouch.main_track(p.get("faces"))
-        if not track:
-            return self.send_json({"error": "Find your face first."}, 400)
-        segs = project.segments(p)
-        t = float(q.get("t", 1))
-        ts = timeline.out_to_src(segs, t)[1]
-        pos = retouch.face_at(track, ts)
-        if not pos:  # not on camera at that moment: use the moment the face is seen best
-            ts, pos = track[len(track) // 2][0], track[len(track) // 2][1:]
-        fr = render.FrameReader(config.absolute(p["source"])).at(ts)
-        if fr is None:
-            return self.send_error(404)
-        fr = render.cover_fit(fr, 540, 960)
-        st = {k: float(q.get(k, 0) or 0) for k in retouch.KEYS}
-        if q.get("side") != "before":
-            fr = retouch.apply(fr, pos, st)
-        cx, cy, sz = pos  # crop around the face so the change is easy to see
-        r = int(sz * 540 * 0.8)
-        x, y = int(cx * 540), int(cy * 960)
-        fr = fr[max(0, y - r):y + r, max(0, x - r):x + r]
-        ok, buf = cv2.imencode(".jpg", fr, [cv2.IMWRITE_JPEG_QUALITY, 88])
-        body = buf.tobytes()
-        self.send_response(200)
-        self.send_header("Content-Type", "image/jpeg")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
     def login_page(self, nxt, wrong=False):
         html = LOGIN_HTML.replace("{{next}}", urllib.parse.quote(nxt, safe="/#")).replace(
             "{{msg}}", "Too many wrong tries. Wait 15 minutes, then try again." if wrong == "locked"
@@ -403,9 +370,6 @@ class Handler(BaseHTTPRequestHandler):
                                        "claude": bool(bridge.claude_bin()) and st["claude_bridge"] == "auto",
                                        "stock": bool(os.environ.get("PIXABAY_API_KEY") or st.get("pixabay_key")),
                                        "settings": {k: st[k] for k in ("max_gap", "pad_before", "pad_after", "width", "height", "fps")}})
-            m = re.fullmatch(r"/api/project/([a-z0-9-]+)/retouch-preview", path)
-            if m:  # Retouch before/after on your own frame (settings in the query, nothing saved)
-                return self.retouch_preview(m.group(1), q)
             m = re.fullmatch(r"/api/project/([a-z0-9-]+)/thumb", path)
             if m:  # a still of your own video at output time t, for previews drawn "on your frame"
                 f = thumb(m.group(1), float(q.get("t", 1)), int(q.get("w", 360)), bool(q.get("src")))
