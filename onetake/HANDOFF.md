@@ -9,7 +9,7 @@ on the Chromebook can carry on without it. Read it together with `CLAUDE.md` (ho
 - Works on an **Asus Chromebook** (Linux/"penguin", little memory and disk) and a **Samsung phone** (often from the
   phone, through the phone link). Sends photos/screenshots of the screen.
 - Wants Claude to **do things, not explain them**. Prefers one clear instruction at a time.
-- **Not selling One Take** ("I'm not ready to sell it yet"): no pricing, landing pages or sales prep.
+- **Selling One Take (Nov 28 2026: now exploring it)**, modelled on Meg Kilgore's launch (@itsmegkilgore, the demo video that started One Take). Earlier (Nov 15) it was "not ready to sell yet".
 - Never put the phone-link PIN or private details in GitHub.
 
 ## Setup facts
@@ -95,3 +95,17 @@ on the Chromebook can carry on without it. Read it together with `CLAUDE.md` (ho
 - Chromebook = ~1 GB for Linux: never hold many full-size frames, keep caches small, one heavy job at a time.
 - Name new CLI commands carefully: `restore` already means "bring back cut words".
 - Free up only after a complete render exists, and say clearly that it deletes the Chromebook copy.
+
+## Selling One Take: where we left off (Nov 28 2026)
+- Decided: sell to ALL creators, name **One Take** (not "Reels Editing Engine": that's Meg Kilgore's product).
+- Built (all in `kit/`): `make_kit.py` (clean sellable copy + leak scan; `--lite` = free edition with 12 looks,
+  watermark, locked features, `--upgrade-url=`), buyer `CLAUDE.md` / `STYLE.md` / `README.md` / `LICENSE.txt` (draft),
+  `install.sh` (Mac/Linux), `install.ps1` (Windows), double-click start files, `sales-page.md` + designed
+  `sales-page.html` (artifact: https://claude.ai/artifact/GpBGH6xi1PjVwygaYqGDi8), `demo-reel-script.md`.
+- Engine is portable (Drive on Mac/Windows, browser, autostart, Python new-reel runner, phone link on Mac/Windows).
+- Tested on the Chromebook: kit + free edition import/render/checks OK. The installer test crashed Linux (out of
+  memory while installing packages): not the installer's fault.
+- **NEXT: the user tests the installer on a Mac.** Zip: Google Drive "One Take/Kit test/OneTake-mac-test.zip", also
+  https://penguin.tailf69a27.ts.net/media/projects/kit-test/OneTake-mac-test.zip (projects/kit-test/; delete when
+  done). Rebuild the zip after changes. Then: licence + business name, checkout (Kajabi/Stan/Gumroad), ManyChat
+  "comment ONE TAKE" for the free version, film the demo reel.
