@@ -45,16 +45,16 @@ fi
 NAME=$(python3 -c "from engine import project; print(project.list_projects()[0]['name'])")
 
 # 2. Claude reviews the cut and styles it, plus the extra versions (an hour at most)
-PROMPT="I have a new reel to edit. It's already imported as project $NAME (joined, transcribed and rough-cut),
-so don't run 'new': start at step 3 of CLAUDE.md (review the cut), then run 'learned' (what the user changed in past edits:
-follow those patterns) and 'style-pick $NAME', and do the
-styling pass (step 4) in the user's main style: the "My 3 chosen finance reels" reference in lookbook/STYLE.md
-(split-screen B-roll every 1.5-3 s, logos on every company name, white maths panels, numbered list above the head),
-timing every effect to the words. B-roll must literally show the words: pick with 'broll-index' (what clips really
-show, never the filename), check every new clip with broll-check and describe it with broll-describe, and prefer logos,
-real photos (commons-find) and charts over generic footage (lookbook/style/09-broll-relevance.md). If the import log says the VOICE BANK HIT 30 MINUTES, start your summary with that news (time to make their Professional
-Voice Clone in ElevenLabs from Drive 'One Take/My voice/clean'). Make ONE version only: don't run 'variants' (the Chromebook is short on memory;
-the user will ask for versions again on a new laptop).
+PROMPT="Project $NAME is ALREADY imported (joined, transcribed, rough-cut and lip-sync checked). Do NOT run 'new' and
+do NOT look in drop-in-order/ (it is empty on purpose). Start at step 3 of CLAUDE.md with 'show $NAME' (review the cut),
+then run 'learned' (what the user changed in past edits: follow those patterns), and do the styling pass (step 4) in the
+user's DEFAULT style: lookbook/STYLE.md section '★★★ DEFAULT ... like my TSMC reel' (its full edit is in
+lookbook/references/tsmc-reel/project.json): cinematic-pill captions above the head, a split screen every 3-5 s that
+literally shows the words, a CAPS hook with a (bracketed) line, bold CAPS labels with one blue accent word, logos on
+company names, money and lists popping on their words, equation panels for rules, a specific CTA, soft music, no filter.
+B-roll must literally show the words: pick with 'broll-index' (what clips really show, never the filename), check every
+new clip with broll-check and describe it with broll-describe. If the import log says the VOICE BANK HIT 30 MINUTES,
+start your summary with that news. Make ONE version only: don't run 'variants'.
 You're running in the background from One Take: the studio is already running, so don't open it, and there's
 nobody to answer questions, so make sensible choices yourself. Run every command in the foreground and wait
 for it to finish; never start anything in the background. Finish with the short summary for the user

@@ -785,27 +785,38 @@ def join_check(name, log=print):
                        "csv=p=0", str(f)], capture_output=True, text=True).stdout
         return float(out.split(",")[0].strip() or 0)
 
+    # Find each clip in the joined footage by its SOUND first, searching widely (clip lengths only give a rough start:
+    # phone clips' sound runs a little longer than their picture, so after several clips the estimate drifts by more
+    # than half a second, Nov 30 2026), then look for its picture right there.
     res, start, worst = [], 0.0, 0.0
     for f in sorted((d / "raw").glob("*")):
         if f.suffix.lower() not in config.VIDEO_EXT:
             continue
         ln = vdur(f)
         probe = min(4.0, ln / 2)
+        a = pcm(f, probe, 2.0)
+        if len(a) == 0 or float(np.abs(a).mean()) < 50:
+            start += ln
+            continue
+        b = pcm(src, max(0.0, start + probe - 3.0), 2.0 + 6.0)
+        if len(b) <= len(a):
+            start += ln
+            continue
+        lag = int(np.argmax(np.correlate(b, a, "valid"))) / 8000.0
+        snd = max(0.0, start + probe - 3.0) + lag           # where this moment's sound is in the joined footage
         ref, best = gray(f, probe), None
         for k in range(-15, 16):
-            g = gray(src, start + probe + k / 30)
+            g = gray(src, snd + k / 30)
             if ref is None or g is None:
                 continue
             e = float(np.mean(np.abs(g - ref)))
             if best is None or e < best[0]:
                 best = (e, k)
-        a, b = pcm(f, probe, 2.0), pcm(src, start + probe - 0.6, 3.2)
-        if best and len(a) and len(b) > len(a) and float(np.abs(a).mean()) > 50:
-            lag = int(np.argmax(np.correlate(b, a, "valid"))) / 8000.0
-            off = ((start + probe + best[1] / 30) - (start + probe - 0.6 + lag)) * 30  # + = picture late vs voice
+        if best:
+            off = float(best[1])                             # + = picture late vs voice, in frames
             res.append({"clip": f.name, "frames": round(off, 1)})
             worst = max(worst, abs(off))
-        start += ln
+        start = snd - probe + ln                             # carry the real position forward
     out = {"ok": worst <= 2, "worst_frames": round(worst, 1), "clips": res}
     project.update(name, lambda q: q.__setitem__("join_sync", out))
     log(f"  lip-sync check of the joined clips: {'✓ in sync' if out['ok'] else '⚠ OFF'} (worst {out['worst_frames']} frames)")

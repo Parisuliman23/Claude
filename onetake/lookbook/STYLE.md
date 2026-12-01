@@ -11,6 +11,21 @@ it's spoken.** The edit gets out of the way when the moment is personal.
 2. Visuals are triggered by WORDS, not time: set `w0` to the word that triggers it.
 3. On-screen text PARAPHRASES the point; it never transcribes it. No full-sentence titles.
 
+## ★★★ DEFAULT (Nov 30 2026): edit EVERY new reel like my TSMC reel, then I tweak
+The user's words: "set all my editing styles to be like the TSMC video ... edit in that style". Its whole edit is saved in
+`lookbook/references/tsmc-reel/project.json` (look at it when unsure). Use it for every topic, not only finance:
+- Captions `cinematic-pill`, sitting ABOVE my head (caption_y ~0.32), no filter, no push-in / punch-ins.
+- The main beat is a SPLIT SCREEN (clip or panel on top, me below), a new one every ~3-5 s; B-roll must show the words.
+  Dark panels (`"src": null`, dark colour) carry rules and numbers when no clip fits.
+- Hook: `typed_title` in CAPS (<= 8 words) + a small "(bracketed line)" under it, from frame 1, over split B-roll.
+- Key phrases get a bold CAPS label with ONE accent word in blue #0444A4 (`logo_row` "title" + "title_accent" when a
+  company is named, with its logo tile; otherwise `typed_title` text + sub). Red #FC1404 only for "doesn't / wrong".
+- Rules as `equation` panels ("OTHERS DESIGN" -> "TSMC MAKES", accent blue); prices/companies -> real `stock_chart`.
+- Money and numbers POP in blue (`money_pop`); lists type out item by item as I say them (`money_pop` label + items, or
+  `checklist` "plus" style).
+- End on a specific CTA (`cta_keyword`, e.g. "comment the COMPANY"), soft music (~0.06-0.08), `sfx-auto` with whooshes
+  only on footage cut-aways.
+
 ## ★ Look D · Notebook: MY PRIMARY STYLE (with Look E below; `style-pick` chooses)
 Learned frame by frame from my favourite reference reel. Full breakdown: `lookbook/style/03-notebook-style.md`.
 The talking head stays clean and natural; the story is told with **cream notebook cards** in the lower third, a
