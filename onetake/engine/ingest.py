@@ -338,6 +338,11 @@ def new(name=None, clips=None, log=print, move=True):
         log(f"  (join lip-sync check skipped: {e})")
     log("  making a light preview copy for the studio…")
     make_proxy(name)
+    try:  # the timeline's pictures, made now so the reel opens at once in the studio
+        from . import server as _srv
+        _srv.prewarm_strip(name)
+    except Exception:  # noqa: BLE001
+        pass
     if move:  # empty the drop folder so the next reel starts clean (only now: if the import stops, they're still there)
         for c in clips:
             if c.parent.resolve() == config.DROP.resolve():

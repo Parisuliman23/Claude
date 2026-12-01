@@ -70,6 +70,9 @@ def lookbook():
             "filters": json.loads((config.LOOKBOOK / "filters.json").read_text()) if (config.LOOKBOOK / "filters.json").exists() else []}
 
 
+_THUMB_SLOTS = threading.Semaphore(2)
+
+
 def thumb(name, t, w=360, src=False):
     """A still at output time t (or, with src=True, at source time t: the timeline's film strip)."""
     t = round(max(0.0, t), 1)
@@ -81,17 +84,60 @@ def thumb(name, t, w=360, src=False):
         segs = project.segments(p)
         from . import timeline
         ts = t if src else timeline.out_to_src(segs, t)[1]
-        reader = render.FrameReader(config.absolute(p["source"]))
-        fr = None
-        for back in (0, 0.5, 2, 5):  # the last frames of some phone videos can't be read: step back a little
-            fr = reader.at(max(0.0, ts - back))
-            if fr is not None:
-                break
-        if fr is None:  # video missing or unreadable: no thumbnail, but don't crash the studio
-            return None
-        fr = render.cover_fit(fr, w, int(w * 16 / 9))
-        cv2.imwrite(str(out), fr, [cv2.IMWRITE_JPEG_QUALITY, 82])
+        # small pictures come from the light preview copy (decodes ~10x faster than the full video), at most two at a
+        # time, so opening a new reel never blocks the page and the preview (Nov 30 2026: a new reel "wasn't loading")
+        lite = project.pdir(name) / "cache" / "proxy_lite.mp4"
+        srcfile = lite if (w <= 540 and lite.exists()
+                           and lite.stat().st_mtime >= config.absolute(p["source"]).stat().st_mtime) else config.absolute(p["source"])
+        _THUMB_SLOTS.acquire()
+        try:
+            if out.exists():  # made by another request while this one waited
+                return out
+            reader = render.FrameReader(srcfile)
+            fr = None
+            for back in (0, 0.5, 2, 5):  # the last frames of some phone videos can't be read: step back a little
+                fr = reader.at(max(0.0, ts - back))
+                if fr is not None:
+                    break
+            if fr is None:  # video missing or unreadable: no thumbnail, but don't crash the studio
+                return None
+            fr = render.cover_fit(fr, w, int(w * 16 / 9))
+            cv2.imwrite(str(out), fr, [cv2.IMWRITE_JPEG_QUALITY, 82])
+        finally:
+            _THUMB_SLOTS.release()
     return out
+
+
+def prewarm_strip(name, w=96):
+    """Make every timeline picture (one per 0.5 s of footage) in ONE pass through the light preview, so opening the
+    reel never waits on them. Run at import and, for older reels, in the background the first time they're opened."""
+    import cv2
+    p = project.load(name)
+    d = project.pdir(name) / "cache"
+    srcfile = d / "proxy_lite.mp4"
+    if not srcfile.exists():
+        srcfile = d / "proxy.mp4" if (d / "proxy.mp4").exists() else config.absolute(p["source"])
+    (d / "thumbs").mkdir(parents=True, exist_ok=True)
+    cap = cv2.VideoCapture(str(srcfile))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30
+    made, i, next_t = 0, 0, 0.0
+    while True:
+        ok = cap.grab()
+        if not ok:
+            break
+        t = i / fps
+        i += 1
+        if t + 1e-6 < next_t:
+            continue
+        out = d / "thumbs" / f"s{next_t:.1f}_{w}.jpg"
+        if not out.exists():
+            ok, fr = cap.retrieve()
+            if ok:
+                cv2.imwrite(str(out), render.cover_fit(fr, w, int(w * 16 / 9)), [cv2.IMWRITE_JPEG_QUALITY, 82])
+                made += 1
+        next_t = round(next_t + 0.5, 1)
+    cap.release()
+    return made
 
 
 def capcut_project(name, prog):
@@ -396,6 +442,11 @@ class Handler(BaseHTTPRequestHandler):
                                          setattr(Handler, "_lite_busy", None)), daemon=True).start()
                 if prox.exists() and prox.stat().st_mtime >= src_t:
                     p = dict(p, _proxy=config.rel(prox))  # the light preview copy made at import
+                tdir = project.pdir(m.group(1)) / "cache" / "thumbs"
+                if not (tdir / "s1.0_96.jpg").exists() and not getattr(Handler, "_strip_busy", None):
+                    Handler._strip_busy = True  # an older reel: make its timeline pictures once, in the background
+                    threading.Thread(target=lambda n=m.group(1): (prewarm_strip(n), setattr(Handler, "_strip_busy", None)),
+                                     daemon=True).start()
                 return self.send_json(p)
             return self.send_error(404)
 
