@@ -384,7 +384,17 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({"rev": p.get("rev", 0), "jobs": jobs_for(m.group(1)),
                                            "requests": p.get("requests", [])})
                 prox = project.pdir(m.group(1)) / "cache" / "proxy.mp4"
-                if prox.exists() and prox.stat().st_mtime >= config.absolute(p["source"]).stat().st_mtime:
+                lite = prox.with_name("proxy_lite.mp4")
+                src_t = config.absolute(p["source"]).stat().st_mtime
+                if self.via_tunnel():  # over the phone link: the lightest copy, so the preview starts at once
+                    if lite.exists() and lite.stat().st_mtime >= src_t:
+                        prox = lite
+                    elif not getattr(Handler, "_lite_busy", None):  # older reel: make it once, in the background
+                        Handler._lite_busy = True
+                        from . import ingest as _ing
+                        threading.Thread(target=lambda n=m.group(1): (_ing.make_proxy_lite(n),
+                                         setattr(Handler, "_lite_busy", None)), daemon=True).start()
+                if prox.exists() and prox.stat().st_mtime >= src_t:
                     p = dict(p, _proxy=config.rel(prox))  # the light preview copy made at import
                 return self.send_json(p)
             return self.send_error(404)

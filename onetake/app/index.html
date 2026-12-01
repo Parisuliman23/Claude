@@ -15,6 +15,8 @@
 <link rel="icon" href="/app/icon-192.png">
 </head>
 <body>
+<script>/* opening a reel: start in the editing layout straight away (no flash of the computer layout on phones) */
+if (location.hash.length > 1 && location.hash !== "#newreel") document.body.classList.add("editing");</script>
 <header id="top">
   <div class="brand"><button id="homeBtn" class="ghost" hidden onclick="goHome()" title="Back to all your reels">← All reels</button><span class="logo">✂</span><div><b>One Take Studio</b><small id="ptitle"></small></div></div>
   <nav id="tabs">

@@ -194,6 +194,27 @@ def make_proxy(name):
                         "-c:v", "libx264", "-preset", "superfast", "-crf", "23", "-g", "15", "-pix_fmt", "yuv420p", *config.BT709_TAGS,
                         "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(tmp)], check=True)
         tmp.replace(out)
+        make_proxy_lite(name)
+        return config.rel(out)
+    except (subprocess.CalledProcessError, OSError):
+        return None
+
+
+def make_proxy_lite(name):
+    """An even lighter preview copy (540p, ~0.9 Mb/s) for the studio over the phone link: a home internet upload of a
+    few Mb/s can't stream the 720p copy and load the studio at the same time, so the preview froze at the start
+    (Nov 30 2026). Renders never use it."""
+    from . import project as _p
+    src = config.absolute(_p.load(name)["source"])
+    out = _p.pdir(name) / "cache" / "proxy_lite.mp4"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_name("proxy_lite.part.mp4")
+    try:
+        subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(src), "-vf", "scale=540:960:flags=lanczos",
+                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "27", "-maxrate", "900k", "-bufsize", "1800k",
+                        "-g", "15", "-pix_fmt", "yuv420p", *config.BT709_TAGS,
+                        "-c:a", "aac", "-b:a", "64k", "-ac", "1", "-movflags", "+faststart", str(tmp)], check=True)
+        tmp.replace(out)
         return config.rel(out)
     except (subprocess.CalledProcessError, OSError):
         return None
