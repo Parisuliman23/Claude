@@ -412,3 +412,5 @@ small { color: var(--ink2); }
   body.editing.clipsel .tltools button.big.back { min-width: 44px; background: #26262e; border-radius: 10px; margin: 8px 4px 8px 6px; }
   body.editing.clipsel #optRow:not([hidden]) { display: flex; }
 }
+#unsaved { position: fixed; left: 8px; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 200; background: #B42318; color: #fff;
+  font-size: 13px; font-weight: 600; padding: 10px 14px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.25); text-align: center; }

@@ -302,7 +302,7 @@ async function loadProject(name) {
   }
   S.lookbook = lb; S.library = lib;
   document.body.classList.add("editing");
-  setProject(p);
+  setProject(restoreDraft(p));
   v.src = media(p._proxy || p.source);  // the light preview copy when there is one (renders use the full video)
   v.muted = +(p.voice_volume ?? 1) === 0;
   $("#ptitle").textContent = p.title;
@@ -349,17 +349,41 @@ function mutate(fn, { render = true } = {}) {
 function undo() { if (!S.hist.length) return; S.fut.push(JSON.stringify(S.p)); const keep = S.rev; S.p = JSON.parse(S.hist.pop()); S.p.rev = keep; setProject(S.p); renderPanel(); scheduleSave(); }
 function redo() { if (!S.fut.length) return; S.hist.push(JSON.stringify(S.p)); const keep = S.rev; S.p = JSON.parse(S.fut.pop()); S.p.rev = keep; setProject(S.p); renderPanel(); scheduleSave(); }
 
-function scheduleSave() { S.dirty = true; clearTimeout(S.saveTimer); S.saveTimer = setTimeout(save, 600); }
+// Saving (Dec 1 2026: edits made while the Chromebook was asleep were lost). Every change is also kept as a backup in
+// this browser until the Chromebook confirms it; when a save can't get through, the studio says so and keeps retrying.
+const draftKey = () => "onetake_draft_" + S.name;
+function keepDraft() { try { localStorage.setItem(draftKey(), JSON.stringify({ p: S.p, rev: S.rev, at: Date.now() })); } catch (e) { /* storage full or blocked */ } }
+function dropDraft() { try { localStorage.removeItem(draftKey()); } catch (e) { /* blocked */ } }
+function saveBanner(on) {
+  let b = document.getElementById("unsaved");
+  if (!on) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement("div"); b.id = "unsaved"; document.body.appendChild(b); }
+  b.textContent = "Not saved yet: can't reach your Chromebook. Your changes are kept on this phone and will save as soon as it's back.";
+}
+function scheduleSave() { S.dirty = true; keepDraft(); clearTimeout(S.saveTimer); S.saveTimer = setTimeout(save, 600); }
 async function save() {
   if (S.saving) return scheduleSave();
   S.saving = true;
   try {
     const r = await api(`/api/project/${S.name}`, { project: S.p, rev: S.rev }, "PUT");
-    S.rev = S.p.rev = r.rev; S.dirty = false;
+    S.rev = S.p.rev = r.rev; S.dirty = false; dropDraft(); saveBanner(false); clearTimeout(S.retryTimer);
   } catch (e) {
-    if (e.conflict) { toast("Claude changed this project at the same time — loaded the latest version."); await reload(); }
-    else toast("Couldn't save: " + e.message);
+    if (e.conflict) { toast("Claude changed this project at the same time — loaded the latest version."); dropDraft(); saveBanner(false); await reload(); }
+    else { saveBanner(true); clearTimeout(S.retryTimer); S.retryTimer = setTimeout(save, 8000); }  // try again until it gets through
   } finally { S.saving = false; }
+}
+window.addEventListener("online", () => { if (S.dirty) save(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.dirty) save(); });
+// Opening a reel: if this browser holds changes the Chromebook never got (made on the same version), put them back
+// and save them. (If the reel changed elsewhere since, the backup is old: it's dropped, never forced over newer work.)
+function restoreDraft(p) {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem("onetake_draft_" + p.name) || localStorage.getItem(draftKey()) || "null"); } catch (e) { d = null; }
+  if (!d || !d.p) return p;
+  if ((d.rev ?? -1) !== (p.rev ?? 0)) { dropDraft(); return p; }
+  toast("Restored your unsaved changes from this phone. Saving them now.");
+  setTimeout(() => { S.dirty = true; save(); }, 300);
+  return { ...d.p, rev: p.rev, _proxy: p._proxy };
 }
 // the project changed outside this page (Claude, a server action): start a fresh undo history, so undo
 // can't bring back the old version and silently wipe those changes
