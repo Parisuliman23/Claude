@@ -303,6 +303,7 @@ async function loadProject(name) {
   S.lookbook = lb; S.library = lib;
   document.body.classList.add("editing");
   setProject(restoreDraft(p));
+  undoButtons();
   v.src = media(p._proxy || p.source);  // the light preview copy when there is one (renders use the full video)
   v.muted = +(p.voice_volume ?? 1) === 0;
   $("#ptitle").textContent = p.title;
@@ -345,9 +346,25 @@ function mutate(fn, { render = true } = {}) {
   recompute();
   if (render) renderPanel();
   scheduleSave();
+  undoButtons();
 }
-function undo() { if (!S.hist.length) return; S.fut.push(JSON.stringify(S.p)); const keep = S.rev; S.p = JSON.parse(S.hist.pop()); S.p.rev = keep; setProject(S.p); renderPanel(); scheduleSave(); }
-function redo() { if (!S.fut.length) return; S.hist.push(JSON.stringify(S.p)); const keep = S.rev; S.p = JSON.parse(S.fut.pop()); S.p.rev = keep; setProject(S.p); renderPanel(); scheduleSave(); }
+// Undo / redo (Dec 1 2026: "when I press undo it doesn't show that it undid it"): a message every time, dimmed buttons
+// when there's nothing left, and the undone version counts as the newest edit (so saves and renders use it).
+function undoButtons() {
+  const u = $("#undo"), r = $("#redo");
+  if (u) u.classList.toggle("dim", !S.hist.length);
+  if (r) r.classList.toggle("dim", !S.fut.length);
+}
+function stepHistory(from, to, word) {
+  if (!from.length) { toast(word === "Undone" ? "Nothing to undo" : "Nothing to redo"); return; }
+  to.push(JSON.stringify(S.p));
+  const keep = S.rev, n = (S.p.edit_rev || 0) + 1;
+  S.p = JSON.parse(from.pop()); S.p.rev = keep; S.p.edit_rev = n;
+  setProject(S.p); renderPanel(); drawTimeline(); scheduleSave(); undoButtons();
+  toast(word + (from.length ? ` (${from.length} more)` : ""));
+}
+function undo() { stepHistory(S.hist, S.fut, "Undone"); }
+function redo() { stepHistory(S.fut, S.hist, "Redone"); }
 
 // Saving (Dec 1 2026: edits made while the Chromebook was asleep were lost). Every change is also kept as a backup in
 // this browser until the Chromebook confirms it; when a save can't get through, the studio says so and keeps retrying.
@@ -387,7 +404,16 @@ function restoreDraft(p) {
 }
 // the project changed outside this page (Claude, a server action): start a fresh undo history, so undo
 // can't bring back the old version and silently wipe those changes
-async function reload() { setProject(await api(`/api/project/${S.name}`)); S.hist = []; S.fut = []; S.dirty = false; renderPanel(); }
+async function reload() {
+  const fresh = await api(`/api/project/${S.name}`);
+  if (S.p && !S.dirty && (fresh.edit_rev || 0) === (S.p.edit_rev || 0)) {  // only a render / job / export changed: keep undo
+    for (const k of ["render", "exports", "requests", "faces", "join_sync", "footage_check", "frames", "rev", "_proxy"]) {
+      if (k in fresh) S.p[k] = fresh[k];
+    }
+    S.rev = fresh.rev; renderPanel(); undoButtons(); return;
+  }
+  setProject(fresh); S.hist = []; S.fut = []; S.dirty = false; renderPanel(); undoButtons();
+}
 
 async function poll() {
   if (!S.name) return;
