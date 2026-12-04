@@ -220,9 +220,16 @@ def apply_variant(p, v):
         return p, None
     if v.get("caption_style"):
         p["caption_style"] = v["caption_style"]
+    first_kept = next((l for l in project.lines(p) if not l["cut"]), None)
+    hook_looks = {"typed_title", "serif_hook", "headline_slam", "jess_title", "title_card"}
+
+    def is_hook(ov):  # the opening title: marked as the hook, or a title look sitting on the first line
+        return ov.get("role") == "hook" or (first_kept is not None and ov.get("look") in hook_looks
+                                            and ov.get("w0") == first_kept["w0"])
+    hooks = [ov for ov in p["overlays"] if is_hook(ov)]
     if v.get("hook_text") or v.get("hook_sub") is not None:
-        for ov in p["overlays"]:
-            if ov.get("role") == "hook":
+        for ov in hooks:
+            if True:
                 if v.get("hook_text"):
                     ov.setdefault("params", {})["text"] = v["hook_text"]
                 if v.get("hook_sub") is not None:
@@ -249,6 +256,8 @@ def apply_variant(p, v):
         first = next((l for l in ls if l["id"] == v["open_line"]), None)
         if first:
             order = [(first["w0"], first["w1"])] + [(l["w0"], l["w1"]) for l in ls if l["id"] != first["id"]]
+            for ov in hooks:  # a cold open: the hook title opens the reel with the new first line
+                ov["w0"], ov["w1"] = first["w0"], first["w1"]
     return p, order
 
 
