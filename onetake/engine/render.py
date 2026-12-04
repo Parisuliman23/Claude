@@ -247,8 +247,12 @@ def apply_variant(p, v):
         ls = [l for l in project.lines(p) if not l["cut"]]
     if v.get("max_len"):
         # drop lines from the back half (never the first or last line) until it fits
+        keep = v.get("open_line")  # never trim away the line the trial opens with
         while len(ls) > 2 and timeline.total(project.segments(p)) > v["max_len"]:
-            victim = ls[-2]
+            cands = [l for l in ls[1:-1] if l["id"] != keep]
+            if not cands:
+                break
+            victim = cands[-1]
             for i in range(victim["w0"], victim["w1"] + 1):
                 p["words"][i]["cut"] = True
             ls = [l for l in project.lines(p) if not l["cut"]]
