@@ -323,7 +323,9 @@ def capcut(name, progress=None):
 # ---------- safe zone (edge check) ----------
 # Instagram/TikTok cover the top bar, the caption + username at the bottom, and the like/comment/share
 # buttons down the right. Looks there may be partly hidden; looks off the frame get cut.
-SAFE = {"top": 0.045, "bottom": 0.80, "right_buttons_x": 0.86, "right_buttons_y": 0.45, "edge": 0.03}
+# Instagram's safe area. Dec 14 2026 (layout reference, lookbook/style/12-layout-template.md): keep the top band (the
+# "Reels" header) and the side edges a little clearer than before; bottom 20% and the right-side buttons as they were.
+SAFE = {"top": 0.07, "bottom": 0.80, "right_buttons_x": 0.86, "right_buttons_y": 0.45, "edge": 0.04}
 
 
 def _box(p, ov, words, segs, W=1080, H=1920):

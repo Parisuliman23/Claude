@@ -318,3 +318,9 @@ Gym clips with no talking = a beat-cut montage, not the finance style. Full-scre
 cuts on the beat, small white bold text with a heavy shadow (no pills, NO italic): "LEG DAY" + a small bold subtitle at the top, one short
 lowercase exercise line lower-middle (add the weight if known), "save this for your next leg day" at the end. Music only.
 Details: lookbook/style/11-fitness-references.md.
+
+## Reference: screen layout template (Dec 14 2026)
+Where things go on screen (full write-up: `lookbook/style/12-layout-template.md`): my eyes about a third of the way down;
+graphics in two slots only, ABOVE MY HEAD or ON MY CHEST (never in the top band, side edges, right-side button column or
+bottom 20%); captions in the middle. One Take's safe area (`edge-check --fix`) follows it, and every import tells me if
+I framed myself too low or too high (`framing_tip`). My TSMC default captions stay above my head unless I ask otherwise.

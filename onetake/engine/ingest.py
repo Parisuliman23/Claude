@@ -292,6 +292,16 @@ def new(name=None, clips=None, log=print, move=True):
         log(f"  (footage check skipped: {e})")
     from . import analyze as _an
     p["focus"] = _an.face_focus(d / "source.mp4")  # where the eyes are: punch-ins and split screens aim here
+    eye = float((p["focus"] or [0.5, 0.38])[1])  # framing tip (layout reference: eyes about a third of the way down)
+    if eye > 0.45:
+        p["framing_tip"] = ("Your eyes are about halfway down the screen. Next time point the phone a little lower (at your "
+                            "chest) so your eyes sit about a third of the way down: there's room above your head for "
+                            "graphics, and your face stays clear of Instagram's caption at the bottom.")
+    elif eye < 0.25:
+        p["framing_tip"] = ("Your eyes are near the top of the screen. Next time leave a little more room above your head, "
+                            "so your eyes sit about a third of the way down (Instagram's top bar covers the very top).")
+    if p.get("framing_tip"):
+        log("  framing tip: " + p["framing_tip"])
     if s["default_caption_style"] == "notebook-word":
         p.update(notebook_layout(p["focus"]))
         from . import stylepick  # notebook / motion / mix, from what's said; motion videos get motion captions

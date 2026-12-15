@@ -140,6 +140,7 @@ Run `python3 -m engine` with no arguments for the full list.
      area or right-side buttons, or running off the frame; `--fix` moves them in. Run it before opening the studio.
    - **Check your work**: `still NAME <seconds>` → look at `projects/NAME/cache/still.png` for the hook, a busy
      moment and the CTA. Face clear? One accent color? Text readable? Fix before opening the studio.
+   - **Framing tip**: if `project.json` has `framing_tip` (eyes too low/high in the frame), add it to the footage tips.
    - **Footage check**: the import measures each clip (`footage_check` in project.json; `footage-check NAME` again any
      time). Put its tips in your summary in plain words (e.g. "next time: HDR off, face a window, back camera").
      Never fix flat footage with a filter unless the user asks.
