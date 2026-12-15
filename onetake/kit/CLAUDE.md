@@ -66,7 +66,7 @@ offer the **style interview** (below) before their first reel, so the edits look
      Missing screenshot/photo/logo → `"src":"assets/placeholder.png"` with a `note`, and list it in your summary.
    - **Never cover the face.** Big graphics and B-roll go in a split screen (graphic/clip on top, the user below):
      `add-broll NAME --json '{"w0":50,"w1":61,"src":"library/broll/x.mp4","layout":"split"}'`, or a plain panel
-     `"src": null, "color": "#0E0E12"` with a look at y ~0.3 on it. Layouts: `full`, `split`, `card`.
+     `"src": null, "color": "#0E0E12"` with a look at y ~0.3 on it. Layouts: `full`, `split`, `popup` (you stay full-screen and the clip pops up as a card above the head or below the face: use it for most B-roll), `card`.
    - **B-roll must SHOW the words** (never a vague "close enough" clip). Search the library by what clips really show:
      `broll-index "query"`. New free stock clips: `broll-find "literal description" --n 3` (Pixabay; a free key is
      added in the studio: Add media → Videos). **Check every clip before you place it**: `broll-check FILES…`, Read
