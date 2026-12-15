@@ -255,6 +255,19 @@ def focus(p):
     return tuple(p.get("focus") or CAM_ANCHOR)
 
 
+def popup_geom(p):
+    """Pop-up card cut-away (layout "popup", Dec 14 2026 reference): you stay full-screen and a landscape clip pops up
+    as a card in the free space. Eyes about a third down or higher -> the card sits BELOW your face, captions just above
+    it; eyes lower in the frame -> the card sits ABOVE your head, captions on your chest. Mirrored in app/timeline.js.
+    Returns (card centre y, card height, caption y) as fractions of the frame height."""
+    eye = float(focus(p)[1])
+    ch = 0.9 * (9 / 16) * (9 / 16)  # 90% of the width, 16:9
+    if eye <= 0.42:
+        cy = 0.66
+        return cy, ch, round(cy - ch / 2 - 0.035, 3)
+    return 0.22, ch, round(min(0.76, eye + 0.2), 3)
+
+
 def camera_zoom(p, words, segs, t):
     """Digital zoom of the speaker at output time t. Mirrored in app/timeline.js.
     camera = {"push_in": seconds of slow push at the start (0 = off), "push_amount": 0.08,

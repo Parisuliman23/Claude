@@ -864,7 +864,7 @@ function renderVisuals() {
     h += `<div class="line" data-l="${l.id}"><div class="ln">${String(l.id + 1).padStart(2, "0")}<small>${lineTime(l)}</small></div>
       <div class="words">${wordsHTML(l, "visuals")}</div><div class="ochips">
       ${ovs.map(o => `<button class="ochip ${S.selOv === o.id ? "on" : ""}" data-ov="${o.id}">${ovThumb(o)}<span>${esc(ovName(o))}</span></button>`).join("")}
-      ${bs.map(b => `<button class="ochip" data-br="${b.id}"><span class="thumb">${b.layout === "split" ? "◫" : "🎬"}</span><span>${esc(b.src ? b.src.split("/").pop() : "white panel")}${b.layout === "split" ? " (split)" : ""}</span></button>`).join("")}
+      ${bs.map(b => `<button class="ochip" data-br="${b.id}"><span class="thumb">${b.layout === "split" ? "◫" : b.layout === "popup" ? "▭" : "🎬"}</span><span>${esc(b.src ? b.src.split("/").pop() : "panel")}${b.layout === "split" ? " (split)" : b.layout === "popup" ? " (pop-up)" : ""}</span></button>`).join("")}
       </div></div>`;
   }
   h += `</div>`;
@@ -1159,7 +1159,7 @@ function brollEditor(id) {
         <label>Ends</label><div class="row"><button data-mv="e-">A word earlier</button><button data-mv="e+">A word later</button></div>
         ${isVid ? `<label>Its sound</label><div class="row"><button class="chip" data-au="muted">Muted</button><button class="chip" data-au="under">On, under my voice</button></div>` : ""}
         <label>Comes in</label><div class="row"><button class="chip" data-tr="cut">Cut</button><button class="chip" data-tr="fade">Fade</button></div>
-        <label>Layout</label><div class="row"><button class="chip" data-lay="full">Full screen</button><button class="chip" data-lay="split">Split: clip on top, you below</button><button class="chip" data-lay="card">Card over you (blurred)</button></div>
+        <label>Layout</label><div class="row"><button class="chip" data-lay="full">Full screen</button><button class="chip" data-lay="split">Split: clip on top, you below</button><button class="chip" data-lay="popup">Pop-up card (you stay full-screen)</button><button class="chip" data-lay="card">Card over you (blurred)</button></div>
       </div></div>
     <div class="row" style="margin-top:16px"><button id="bdel">Remove</button><span style="flex:1"></span><button id="bcancel">Cancel</button><button class="primary" id="bok">Apply</button></div>`,
     root => {
@@ -2018,14 +2018,15 @@ function drawBroll(t) {
   if (!hit) {
     if (bv.style.visibility === "visible") { bv.style.visibility = "hidden"; bv.pause(); }
     bimg.style.display = bpanel.style.display = "none";
-    S.inBroll = S.inSplit = S.inCard = false; return;
+    S.inBroll = S.inSplit = S.inCard = S.inPopup = false; return;
   }
   const [b, sp] = hit, split = b.layout === "split" || b.layout === "class";  // class page: previewed as a split
   const card = b.layout === "card";  // screenshot/chart on a card over the speaker, blurred (mirrors render.py)
+  const pop = b.layout === "popup";  // you stay full-screen, the clip pops up as a card (mirrors render.py popup_layout)
   const isImg = b.src && /\.(png|jpe?g|webp|gif)$/i.test(b.src);
   const box = split ? { top: "0", height: "50%" } : { top: "0", height: "100%" };
   let el;
-  if (!b.src) { el = bpanel; bpanel.style.background = b.layout === "class" ? "#8E0C0E" : (b.color || "#FFFFFF"); }
+  if (!b.src) { el = bpanel; bpanel.style.background = b.layout === "class" ? "#8E0C0E" : (b.color || (pop ? "#0E0E12" : "#FFFFFF")); }
   else if (isImg) { el = bimg; if (bimg.dataset.src !== b.src) { bimg.src = media(b.src); bimg.dataset.src = b.src; } }
   else {
     el = bv;
@@ -2042,9 +2043,16 @@ function drawBroll(t) {
   el.style.top = card ? "16%" : box.top; el.style.height = card ? "52%" : box.height;
   el.style.left = card ? "6%" : "0"; el.style.width = card ? "88%" : "100%";
   el.style.objectFit = card ? "contain" : ""; el.style.borderRadius = card ? "14px" : "";
+  el.style.boxShadow = ""; el.style.transform = "";
+  if (pop) {  // a 16:9 card, 90% wide, in the free space above the head or below the face; pops in over 0.15 s
+    const [cy, ch] = popupGeom(S.p), k = Math.min(1, Math.max(0, (t - sp[0]) / 0.15));
+    el.style.top = ((cy - ch / 2) * 100).toFixed(2) + "%"; el.style.height = (ch * 100).toFixed(2) + "%";
+    el.style.left = "5%"; el.style.width = "90%"; el.style.objectFit = "cover"; el.style.borderRadius = "14px";
+    el.style.boxShadow = "0 8px 24px rgba(0,0,0,.45)"; el.style.transform = `scale(${(0.9 + 0.1 * (1 - Math.pow(1 - k, 3))).toFixed(3)})`;
+  }
   const FADE = 0.25;  // "Comes in: Fade" (mirrors render.py)
   el.style.opacity = b.trans === "fade" ? Math.min(1, (t - sp[0]) / FADE, (sp[1] - t) / FADE) : 1;
-  S.inBroll = !split && !card; S.inSplit = split; S.inCard = card;
+  S.inBroll = !split && !card && !pop; S.inSplit = split; S.inCard = card; S.inPopup = pop;
 }
 
 const FX_KINDS = { flash: [0.30, 1], whip: [0.30, 1], zoom: [0.35, 1], shake: [0.40, 0], glitch: [0.25, 1], light_leak: [1.0, 0], drip: [0.7, 1] };
@@ -2199,7 +2207,7 @@ function drawCaptions(t) {
   const popF = st.pop ? Math.min(5, Math.floor(tin * 30)) : 0;
   let chars = st.type_cps ? Math.floor(tin * st.type_cps) : null;  // typewriter captions (Look F)
   if (chars != null && chars >= g.w.reduce((a, i) => a + S.p.words[i].t.length + 1, 0)) chars = null;
-  const key = `${S.groups.indexOf(g)}:${active}:${popF}:${st.id}:${S.inSplit ? 1 : 0}:${chars}`;
+  const key = `${S.groups.indexOf(g)}:${active}:${popF}:${st.id}:${S.inSplit ? 1 : 0}${S.inPopup ? "p" : ""}:${chars}`;
   if (key === S.lastCapKey) return;
   S.lastCapKey = key;
   const { lines, space } = captionLayout(S.p.words, g.w, st, W);
@@ -2213,7 +2221,7 @@ function drawCaptions(t) {
       items.map((it, k) => wordSpan(S.p.words[it.i], it.i === active, st, it.text).replace('class="cw" style="', `class="cw" style="margin-right:${k < items.length - 1 ? space : 0}px;`)).join("") + `</div>`;
   }
   const sc = st.pop && tin < 0.15 ? 0.75 + 0.25 * easeOutBack(tin / 0.15) : 1;
-  const cy = S.inSplit ? 0.52 : (st.y ?? .7);  // split screen: caption sits on the seam
+  const cy = S.inSplit ? 0.52 : S.inPopup ? popupGeom(S.p)[2] : (st.y ?? .7);  // split: on the seam; pop-up card: out of its way
   root.innerHTML = `<div class="cg" style="left:${(st.x ?? .5) * W}px;top:${cy * H}px;transform:translate(-50%,-50%) scale(${sc})">${h}</div>`;
 }
 const hexA = h => { const n = parseInt(h.slice(1), 16); return `rgba(${(n >>> 24) & 255},${(n >>> 16) & 255},${(n >>> 8) & 255},${((n & 255) / 255).toFixed(2)})`; };

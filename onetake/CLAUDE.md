@@ -79,7 +79,7 @@ Run `python3 -m engine` with no arguments for the full list.
      highlighter), `big_number` / `count_up` (counters), `emoji_row`, `equation` (IF → THEN), `name_badge`
      (person/brand/profile), `arrow`, `logo_row` (company logos popping in on each name: first
      `python3 -m engine logo-find NVIDIA AMD Intel` (names or tickers; `logo-pack` downloads all ~2,000 NYSE/NASDAQ name logos, `logo-import` ~5,100 ticker icons; `"kind": "icon"` shows just the symbol), then `"params": {"companies": [...], "at": [{"w": 40}, ...]}`).
-     Cut-away layouts: `full`, `split` (clip on top, user below), `card` (screenshot on a card over the user, blurred). Run `python3 -m engine` for every command; params are listed in each
+     Cut-away layouts: `full`, `split` (clip on top, user below), `popup` (the user stays full-screen, the clip pops up as a card above the head or below the face: the default for most B-roll), `card` (screenshot on a card over the user, blurred). Run `python3 -m engine` for every command; params are listed in each
      look's file in `lookbook/looks/`.
      Example: `add-overlay NAME --json '{"kind":"look","look":"keyword_def","w0":120,"w1":140,"y":0.13,"params":{"keyword":"BE CLEAR","definition":"i need to understand what you are saying"}}'`.
      Media: `{"kind":"image","src":"library/images/x.png","scale":0.6,"push":true}`, `{"kind":"gif",...}`,

@@ -187,6 +187,11 @@ const pushScale = (ov, t, s, e) => ov.push ? 1 + 0.06 * Math.max(0, Math.min(1, 
 
 const CAM_ANCHOR = [0.5, 0.38];
 const focusOf = p => p.focus || CAM_ANCHOR;
+function popupGeom(p) {  // mirror of engine/timeline.py popup_geom: [card centre y, card height, caption y]
+  const eye = +focusOf(p)[1], ch = 0.9 * (9 / 16) * (9 / 16);
+  if (eye <= 0.42) { const cy = 0.66; return [cy, ch, +(cy - ch / 2 - 0.035).toFixed(3)]; }
+  return [0.22, ch, +Math.min(0.76, eye + 0.2).toFixed(3)];
+}
 function cameraZoom(p, words, segs, t) {
   const cam = p.camera || {};
   const starts = (cam.punches || []).map(i => wordOut(words, segs, i)).filter(Boolean).map(s => s[0]).sort((a, b) => a - b);

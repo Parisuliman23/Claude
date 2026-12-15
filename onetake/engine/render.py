@@ -138,6 +138,40 @@ def _feather(w, h, r):
     return _mask_cache[k]
 
 
+def popup_layout(speaker, media, W, H, p, t_in, color="#0E0E12"):
+    """'Pop-up card': the speaker stays sharp and full-screen; the clip (cover-cropped to 16:9) pops up as a rounded card
+    with a soft shadow, 90% of the width, placed by timeline.popup_geom so it never covers the face. It pops in
+    (90% -> 100% over 0.15 s) and cuts out. media None = a dark card (a graphic look goes on top)."""
+    cyf, chf, _ = timeline.popup_geom(p)
+    k = min(1.0, max(0.0, t_in / 0.15))
+    sc = 0.9 + 0.1 * (1 - (1 - k) ** 3)
+    cw, ch = int(W * 0.9 * sc), int(W * 0.9 * (9 / 16) * sc)
+    if media is None:
+        col = draw.rgba(color)
+        card = np.full((ch, cw, 3), (col[2], col[1], col[0]), np.uint8)
+    else:
+        card = cover_fit(media, cw, ch)
+    out = speaker.copy()
+    x, y = (W - cw) // 2, int(H * cyf - ch / 2)
+    sh = np.zeros((H, W), np.float32)  # soft shadow
+    y0s, y1s = max(0, y + 12), min(H, y + ch + 12)
+    sh[y0s:y1s, max(0, x):min(W, x + cw)] = 0.45
+    sh = cv2.GaussianBlur(sh, (0, 0), 16)[..., None]
+    out = (out * (1 - sh)).astype(np.uint8)
+    r = max(10, min(cw, ch) // 16)
+    m = np.zeros((ch, cw), np.uint8)
+    cv2.rectangle(m, (r, 0), (cw - r, ch), 255, -1)
+    cv2.rectangle(m, (0, r), (cw, ch - r), 255, -1)
+    for cx_, cy_ in ((r, r), (cw - r - 1, r), (r, ch - r - 1), (cw - r - 1, ch - r - 1)):
+        cv2.circle(m, (cx_, cy_), r, 255, -1, cv2.LINE_AA)
+    a = (m.astype(np.float32) / 255)[..., None]
+    yy0, yy1 = max(0, y), min(H, y + ch)
+    roi = out[yy0:yy1, x:x + cw]
+    cpart, apart = card[yy0 - y:yy1 - y], a[yy0 - y:yy1 - y]
+    out[yy0:yy1, x:x + cw] = (cpart * apart + roi * (1 - apart)).astype(np.uint8)
+    return out
+
+
 def blur_card_layout(speaker, media, W, H):
     """'Card' cut-away: the speaker blurred and dimmed full-screen, with the screenshot / chart / clip on a rounded card
     in the middle (media: BGR frame, or None for just the blurred backdrop under a graphic)."""
@@ -493,6 +527,12 @@ class Composer:
                 b, sp, rd = br
                 media = rd.at(float(b.get("clip_start", 0)) + t - sp[0]) if (b.get("src") and rd is not None) else None
                 frame = class_layout(self.speaker(ts, t), media, W, H, timeline.focus(self.p))
+            elif br and br[0].get("layout") == "popup":  # you stay full-screen, the clip pops up as a card
+                b, sp, rd = br
+                media = rd.at(float(b.get("clip_start", 0)) + t - sp[0]) if (b.get("src") and rd is not None) else None
+                if media is not None:
+                    media = draw.apply_filter(media, self.filter)
+                frame = popup_layout(self.speaker(ts, t), media, W, H, self.p, t - sp[0], b.get("color") or "#0E0E12")
             elif br and br[0].get("layout") == "card":  # screenshot/chart/clip on a card over you, blurred
                 b, sp, rd = br
                 media = rd.at(float(b.get("clip_start", 0)) + t - sp[0]) if (b.get("src") and rd is not None) else None
@@ -561,7 +601,9 @@ class Composer:
                     self.cap_cache[key] = draw.caption_image(words, g, active, style, W, t_in if pop else None, chars)
                 in_split = any(b.get("layout") == "split" and sp[0] <= t < sp[1] for b, sp, _ in self.brolls)
                 in_class = any(b.get("layout") == "class" and sp[0] <= t < sp[1] for b, sp, _ in self.brolls)
-                cy = 0.52 if in_class else 0.5 if in_split else style.get("y", 0.7)  # split screen: caption sits on the seam
+                in_popup = any(b.get("layout") == "popup" and sp[0] <= t < sp[1] for b, sp, _ in self.brolls)
+                cy = 0.52 if in_class else 0.5 if in_split else timeline.popup_geom(self.p)[2] if in_popup \
+                    else style.get("y", 0.7)  # split screen: caption sits on the seam; pop-up card: out of its way
                 cap = self.cap_cache[key]
                 fade = float(style.get("fade") or 0)
                 if fade and t_in < fade:  # word swap as a 2-frame cross-dissolve, like the notebook style

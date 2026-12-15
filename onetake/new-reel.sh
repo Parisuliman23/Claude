@@ -49,8 +49,8 @@ PROMPT="Project $NAME is ALREADY imported (joined, transcribed, rough-cut and li
 do NOT look in drop-in-order/ (it is empty on purpose). Start at step 3 of CLAUDE.md with 'show $NAME' (review the cut),
 then run 'learned' (what the user changed in past edits: follow those patterns), and do the styling pass (step 4) in the
 user's DEFAULT style: lookbook/STYLE.md section '★★★ DEFAULT ... like my TSMC reel' (its full edit is in
-lookbook/references/tsmc-reel/project.json): cinematic-pill captions above the head, a split screen every 3-5 s that
-literally shows the words, a CAPS hook with a (bracketed) line, bold CAPS labels with one blue accent word, logos on
+lookbook/references/tsmc-reel/project.json): cinematic-pill captions, a new visual every 3-5 s that literally shows the words (mostly POP-UP cards
+where I stay full-screen, "layout": "popup"; split screens only for big numbers/rules/charts, never more than two in a row), a CAPS hook with a (bracketed) line, bold CAPS labels with one blue accent word, logos on
 company names, money and lists popping on their words, equation panels for rules, a specific CTA, soft music, no filter.
 B-roll must literally show the words: pick with 'broll-index' (what clips really show, never the filename), check every
 new clip with broll-check and describe it with broll-describe. If the import log says the VOICE BANK HIT 30 MINUTES,

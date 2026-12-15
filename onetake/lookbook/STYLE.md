@@ -15,8 +15,11 @@ it's spoken.** The edit gets out of the way when the moment is personal.
 The user's words: "set all my editing styles to be like the TSMC video ... edit in that style". Its whole edit is saved in
 `lookbook/references/tsmc-reel/project.json` (look at it when unsure). Use it for every topic, not only finance:
 - Captions `cinematic-pill`, sitting ABOVE my head (caption_y ~0.32), no filter, no push-in / punch-ins.
-- The main beat is a SPLIT SCREEN (clip or panel on top, me below), a new one every ~3-5 s; B-roll must show the words.
-  Dark panels (`"src": null`, dark colour) carry rules and numbers when no clip fits.
+- The main beat MIXES two kinds of cut-away (Dec 14 2026: "not all cutaways", my main video shouldn't keep going smaller
+  and larger): mostly POP-UP CARDS (`"layout": "popup"`: I stay full-screen, the clip pops up as a card above my head or
+  below my face), and SPLIT SCREENS only for the big moments (numbers, rules, charts on a dark panel). Never more than
+  two splits in a row; roughly 2 pop-ups for every split. A new visual every ~3-5 s; B-roll must show the words.
+  Details: `lookbook/style/13-popup-cards.md`.
 - Hook: `typed_title` in CAPS (<= 8 words) + a small "(bracketed line)" under it, from frame 1, over split B-roll.
 - Key phrases get a bold CAPS label with ONE accent word in blue #0444A4 (`logo_row` "title" + "title_accent" when a
   company is named, with its logo tile; otherwise `typed_title` text + sub). Red #FC1404 only for "doesn't / wrong".
